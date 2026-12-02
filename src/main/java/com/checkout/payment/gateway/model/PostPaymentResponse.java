@@ -7,11 +7,11 @@ public class PostPaymentResponse {
   private UUID id;
   private PaymentStatus status;
   private int cardNumberLastFour;
+  private String cardNumberMasked;
   private int expiryMonth;
   private int expiryYear;
   private String currency;
   private int amount;
-
 
   public UUID getId() {
     return id;
@@ -35,6 +35,14 @@ public class PostPaymentResponse {
 
   public void setCardNumberLastFour(int cardNumberLastFour) {
     this.cardNumberLastFour = cardNumberLastFour;
+  }
+
+  public String getCardNumberMasked() {
+    return cardNumberMasked;
+  }
+
+  public void setCardNumberMasked(String cardNumberMasked) {
+    this.cardNumberMasked = cardNumberMasked;
   }
 
   public int getExpiryMonth() {

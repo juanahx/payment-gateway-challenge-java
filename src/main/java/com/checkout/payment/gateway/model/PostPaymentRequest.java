@@ -1,82 +1,48 @@
 package com.checkout.payment.gateway.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.io.Serializable;
 
-public class PostPaymentRequest implements Serializable {
+/**
+ * Incoming payment request from a merchant.
+ *
+ * <p>The card number is the full PAN (14-19 digits). The gateway never persists or logs the
+ * full PAN or the CVV (PCI-DSS requirement) — only derived, non-sensitive fields are stored.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record PostPaymentRequest(
+    @JsonProperty("card_number") String cardNumber,
+    @JsonProperty("expiry_month") Integer expiryMonth,
+    @JsonProperty("expiry_year") Integer expiryYear,
+    @JsonProperty("currency") String currency,
+    @JsonProperty("amount") Integer amount,
+    @JsonProperty("cvv") String cvv) {
 
-  @JsonProperty("card_number_last_four")
-  private int cardNumberLastFour;
-  @JsonProperty("expiry_month")
-  private int expiryMonth;
-  @JsonProperty("expiry_year")
-  private int expiryYear;
-  private String currency;
-  private int amount;
-  private int cvv;
-
-  public int getCardNumberLastFour() {
-    return cardNumberLastFour;
+  /** Expiry formatted for the acquiring bank, e.g. "04/2025". */
+  public String expiryDate() {
+    return String.format("%02d/%d", expiryMonth, expiryYear);
   }
 
-  public void setCardNumberLastFour(int cardNumberLastFour) {
-    this.cardNumberLastFour = cardNumberLastFour;
+  public String lastFourDigits() {
+    return cardNumber.substring(cardNumber.length() - 4);
   }
 
-  public int getExpiryMonth() {
-    return expiryMonth;
+  /** Masked PAN for responses and storage, e.g. "************8877". */
+  public String maskedCardNumber() {
+    return "*".repeat(cardNumber.length() - 4) + lastFourDigits();
   }
 
-  public void setExpiryMonth(int expiryMonth) {
-    this.expiryMonth = expiryMonth;
-  }
-
-  public int getExpiryYear() {
-    return expiryYear;
-  }
-
-  public void setExpiryYear(int expiryYear) {
-    this.expiryYear = expiryYear;
-  }
-
-  public String getCurrency() {
-    return currency;
-  }
-
-  public void setCurrency(String currency) {
-    this.currency = currency;
-  }
-
-  public int getAmount() {
-    return amount;
-  }
-
-  public void setAmount(int amount) {
-    this.amount = amount;
-  }
-
-  public int getCvv() {
-    return cvv;
-  }
-
-  public void setCvv(int cvv) {
-    this.cvv = cvv;
-  }
-
-  @JsonProperty("expiry_date")
-  public String getExpiryDate() {
-    return String.format("%d/%d", expiryMonth, expiryYear);
-  }
-
+  /** Safe log representation — never logs the full card number or CVV. */
   @Override
   public String toString() {
-    return "PostPaymentRequest{" +
-        "cardNumberLastFour=" + cardNumberLastFour +
-        ", expiryMonth=" + expiryMonth +
-        ", expiryYear=" + expiryYear +
-        ", currency='" + currency + '\'' +
-        ", amount=" + amount +
-        ", cvv=" + cvv +
-        '}';
+    String safeCard =
+        (cardNumber != null && cardNumber.length() >= 4)
+            ? maskedCardNumber()
+            : "<invalid>";
+    return "PostPaymentRequest{cardNumber=" + safeCard
+        + ", expiryMonth=" + expiryMonth
+        + ", expiryYear=" + expiryYear
+        + ", currency=" + currency
+        + ", amount=" + amount + '}';
   }
 }
