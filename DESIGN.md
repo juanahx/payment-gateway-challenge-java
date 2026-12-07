@@ -52,6 +52,24 @@ service owns business outcomes and idempotency, the validator owns product rules
 client owns the bank's wire format and failure translation, and the repository owns the
 persistence boundary — so swapping storage for a real database touches one class.
 
+## Request validation — deliberately centralised
+
+The request model (`PostPaymentRequest`) carries **no validation annotations**: every
+product rule lives in `PaymentRequestValidator`. Three reasons:
+
+1. **Aggregated errors** — merchants get *all* violations in one response. The spec does
+   not mandate this (it only defines the three outcomes); it is a deliberate integration
+   experience choice, so merchants fix their request in one round trip instead of
+   discovering errors one at a time.
+2. **Cross-field rules** — "expiry month + year must be in the future" spans two fields and
+   cannot be expressed as a field-level annotation at all.
+3. **Testability & one home for the contract** — the validator is a plain class,
+   unit-testable without a Spring context, and one file documents every product rule.
+
+The model's only job is faithful parsing (hence `cvv` is a `String`: an `int` would drop
+the leading zero of a valid CVV like `012` and erase the length information the validator
+needs).
+
 ## API surface
 
 | Method | Path            | Purpose                                   |
