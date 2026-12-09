@@ -60,6 +60,24 @@ The gateway's bank URL is configuration, not code:
 ACQUIRING_BANK_URL=http://localhost:18080 ./gradlew bootRun
 ```
 
+## Test coverage (JaCoCo)
+
+The build applies the JaCoCo plugin — every `./gradlew test` run automatically
+generates a coverage report (via `finalizedBy jacocoTestReport`):
+
+```bash
+open build/reports/jacoco/test/html/index.html   # drill down to per-class, per-line
+```
+
+Colours in the per-class pages: green = covered, yellow = partially covered branch,
+red = not covered. The XML report (for CI tools like SonarQube) can be enabled with
+`jacocoTestReport { reports { xml.required = true } }` if ever needed.
+
+Current snapshot: Service 95%, Validator 88%, Controller/Repository 100%,
+AcquiringBankClient ~4% — the last one *by design*: it is mocked in every unit test
+(see Testing Mindset), and its real path is exercised by integration runs against the
+bank simulator.
+
 ## Run locally
 
 Start both components:
