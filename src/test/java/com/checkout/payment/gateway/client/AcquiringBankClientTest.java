@@ -90,4 +90,38 @@ class AcquiringBankClientTest {
     assertThatThrownBy(() -> client.submitPayment(request()))
         .isInstanceOf(BankUnavailableException.class);
   }
+
+  @Test
+  void readTimeoutTranslatesToUnknownOutcome() {
+    // A ResponseCreator that throws IOException is translated by RestTemplate into
+    // ResourceAccessException — the same class a real read timeout produces.
+    server.expect(requestTo("http://localhost:8080/payments"))
+        .andRespond(request -> {
+          throw new java.net.SocketTimeoutException("read timed out");
+        });
+
+    assertThatThrownBy(() -> client.submitPayment(request()))
+        .isInstanceOf(BankUnavailableException.class);
+  }
+
+  @Test
+  void malformed200BodyIsUnknownOutcomeNotA500() {
+    // A 200 whose body fails to deserialize is still an unknown outcome —
+    // the bank may have processed the payment — so it must become
+    // BankUnavailableException (502), never escape as an unhandled 500.
+    server.expect(requestTo("http://localhost:8080/payments"))
+        .andRespond(withSuccess("{ not valid json", MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> client.submitPayment(request()))
+        .isInstanceOf(BankUnavailableException.class);
+  }
+
+  @Test
+  void emptyResponseBodyIsUnknownOutcome() {
+    server.expect(requestTo("http://localhost:8080/payments"))
+        .andRespond(withStatus(HttpStatus.OK)); // 204-style: no body at all
+
+    assertThatThrownBy(() -> client.submitPayment(request()))
+        .isInstanceOf(BankUnavailableException.class);
+  }
 }

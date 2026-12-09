@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 /**
@@ -65,6 +66,11 @@ public class AcquiringBankClient {
       // Connect/read timeout or connection refused — the outcome is unknown.
       LOG.warn("Bank call failed (timeout/connection): {}", e.getMessage());
       throw new BankUnavailableException("Bank could not be reached");
+    } catch (RestClientException e) {
+      // Any other client failure — most notably a 200 whose body fails to deserialize.
+      // Still an unknown outcome: the bank may have processed the payment.
+      LOG.warn("Bank response could not be processed: {}", e.getMessage());
+      throw new BankUnavailableException("Bank response could not be processed");
     }
   }
 
