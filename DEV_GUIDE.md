@@ -37,12 +37,36 @@ Test report (after `./gradlew test`): `open build/reports/tests/test/index.html`
 Start both components:
 
 ```bash
-# Terminal 1 — acquiring bank simulator (listens on :8080)
+# Terminal 1 — acquiring bank simulator (listens on :8080 by default)
 docker-compose up
 
 # Terminal 2 — gateway (listens on :8090)
 ./gradlew bootRun
 ```
+
+### If host port 8080 is already taken
+
+On machines where something else already listens on 8080 (e.g. a local WebDAV or dev
+server), remap the simulator to a different host port without touching the tracked
+`docker-compose.yml` — create a local-only `docker-compose.override.yml` (already
+excluded from git via `.git/info/exclude`):
+
+```yaml
+services:
+  bank_simulator:
+    ports: !override
+      - "2525:2525"
+      - "18080:8080"   # host 18080 -> container 8080
+```
+
+Then point the gateway at it — the bank URL is externalised configuration:
+
+```bash
+ACQUIRING_BANK_URL=http://localhost:18080 ./gradlew bootRun
+```
+
+The gateway defaults to `http://localhost:8080` when the variable is absent
+(see `acquiring-bank.url` in `application.properties`).
 
 Or run the packaged jar instead of `bootRun`:
 
