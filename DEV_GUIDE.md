@@ -30,7 +30,35 @@ the aliases are a local convenience and are not part of the repository.
 ./gradlew clean          # remove build artifacts
 ```
 
-Test report (after `./gradlew test`): `open build/reports/tests/test/index.html`
+### Working with tests
+
+```bash
+# Force a real re-run (Gradle skips tests when nothing changed — "up-to-date")
+./gradlew test --rerun-tasks
+
+# Run a single test class or filter by name
+./gradlew test --tests "PaymentGatewayServiceTest"
+./gradlew test --tests "*idempotency*"
+
+# HTML report per test case (generated on every test run)
+open build/reports/tests/test/index.html
+
+# Raw results (JUnit XML, one file per test class)
+ls build/test-results/test/
+```
+
+The build already configures `testLogging` to print every test with
+`PASSED / FAILED / SKIPPED` to the console — note this output only appears when the
+tests actually execute: if Gradle reports `up-to-date`, force a re-run with
+`--rerun-tasks`.
+
+### Run with a different bank URL
+
+The gateway's bank URL is configuration, not code:
+
+```bash
+ACQUIRING_BANK_URL=http://localhost:18080 ./gradlew bootRun
+```
 
 ## Run locally
 
