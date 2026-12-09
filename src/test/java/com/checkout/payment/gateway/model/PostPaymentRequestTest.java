@@ -47,4 +47,12 @@ class PostPaymentRequestTest {
     PostPaymentRequest broken = new PostPaymentRequest(null, null, null, null, null, null);
     assertThat(broken.toString()).isNotBlank();
   }
+
+  @Test
+  void toStringMarksTooShortCardNumbersAsInvalid() {
+    // Covers the branch where the PAN is present but shorter than four digits —
+    // toString runs before validation, so junk input must still log safely.
+    PostPaymentRequest junk = new PostPaymentRequest("222", 12, 2030, "GBP", 100, "123");
+    assertThat(junk.toString()).contains("<invalid>").doesNotContain("222");
+  }
 }
