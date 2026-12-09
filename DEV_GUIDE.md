@@ -73,7 +73,7 @@ Colours in the per-class pages: green = covered, yellow = partially covered bran
 red = not covered. The XML report (for CI tools like SonarQube) can be enabled with
 `jacocoTestReport { reports { xml.required = true } }` if ever needed.
 
-Current snapshot: overall 92% — Service 95%, Validator 88%, Controller/Repository
+Current snapshot: overall 94% — Service 95%, Validator 88%, Controller/Repository/Model
 100%, PostPaymentRequest 100%. AcquiringBankClient 82% is exercised by
 AcquiringBankClientTest via MockRestServiceServer (real HTTP behaviour without
 Docker); the remaining gaps are the genuine error branches.
