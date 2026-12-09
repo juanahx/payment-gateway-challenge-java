@@ -16,16 +16,23 @@ Everything below maps to one of those three.
 
 ## Current state (implemented)
 
-**Structured logging** — SLF4J at every lifecycle boundary:
+**Structured logging** — SLF4J at every lifecycle boundary, all four levels in use:
 
 | Event | Level | Key fields |
 |---|---|---|
+| Payment lookup (debug) | DEBUG | payment id |
 | Payment processed | INFO | payment id, outcome status |
 | Idempotent replay served | INFO | idempotency key |
 | Payment rejected | INFO | full violation list |
+| Idempotency conflict | WARN | key |
 | Bank error status (503 etc.) | WARN | bank status code |
 | Bank call failed (timeout/IO) | WARN | failure kind |
-| Idempotency conflict | WARN | key |
+| Bank unavailable → 502 | **ERROR** | full exception with stack trace |
+| Unknown payment id → 404 | **ERROR** | full exception with stack trace |
+
+Error-level discipline: ERROR is reserved for exceptional exits that produce a 4xx/5xx
+with a preserved stack trace — business outcomes (Declined, Rejected) are logged at
+INFO/WARN because they are decisions, not failures.
 
 **PCI-safe logging by construction** — `PostPaymentRequest.toString()` is overridden to
 emit only the masked PAN; the CVV has no `toString` path at all. Accidental logging of a
