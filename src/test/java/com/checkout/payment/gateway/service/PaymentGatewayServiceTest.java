@@ -19,6 +19,9 @@ import com.checkout.payment.gateway.model.PostPaymentResponse;
 import com.checkout.payment.gateway.repository.PaymentsRepository;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -148,6 +151,35 @@ class PaymentGatewayServiceTest {
     PostPaymentResponse retry = service.processPayment(validRequest(), "key-9");
     assertThat(retry.getStatus()).isEqualTo(PaymentStatus.AUTHORIZED);
     verify(bankClient, org.mockito.Mockito.times(2)).submitPayment(any());
+  }
+
+  @Test
+  void concurrentRetryWhileFirstIsInFlightGets409ThenReplaysAfterCompletion() throws Exception {
+    // Deterministic two-thread race: the first request's bank call is held open by a
+    // latch, so the second request with the same key arrives while the first is
+    // genuinely in flight.
+    CountDownLatch bankGate = new CountDownLatch(1);
+    AtomicReference<PostPaymentResponse> firstResult = new AtomicReference<>();
+    when(bankClient.submitPayment(any())).thenAnswer(inv -> {
+      bankGate.await(5, TimeUnit.SECONDS);
+      return new BankResponse(true, "code");
+    });
+
+    Thread first = new Thread(() -> firstResult.set(service.processPayment(validRequest(), "race-key")));
+    first.start();
+    Thread.sleep(300); // let the first request claim the key and block at the bank
+
+    // Second merchant retry while the first is still at the bank → in-flight 409
+    assertThatThrownBy(() -> service.processPayment(validRequest(), "race-key"))
+        .isInstanceOf(IdempotencyConflictException.class);
+
+    // First completes; now a third retry replays the original response
+    bankGate.countDown();
+    first.join(5000);
+    PostPaymentResponse replay = service.processPayment(validRequest(), "race-key");
+
+    verify(bankClient, org.mockito.Mockito.times(1)).submitPayment(any());
+    assertThat(replay).isSameAs(firstResult.get());
   }
 
   @Test

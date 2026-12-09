@@ -141,4 +141,18 @@ class PaymentRequestValidatorTest {
       return java.time.YearMonth.now().getYear();
     }
   }
+
+  @Test
+  void allFieldsMissingReportsEveryRequiredMessage() {
+    // One request that is missing everything covers all six null-branch paths at once.
+    PostPaymentRequest empty = new PostPaymentRequest(null, null, null, null, null, null);
+    List<String> errors = validate(empty);
+    assertThat(errors).anyMatch(e -> e.contains("Card number is required"))
+        .anyMatch(e -> e.contains("Expiry month is required"))
+        .anyMatch(e -> e.contains("Expiry year is required"))
+        .anyMatch(e -> e.contains("Currency is required"))
+        .anyMatch(e -> e.contains("Amount is required"))
+        .anyMatch(e -> e.contains("CVV is required"));
+  }
 }
+
